@@ -40,7 +40,12 @@ python usbipd_switcher.pyw --to-linux 2e8a:f00f # Gerät nach WSL schalten
 python usbipd_switcher.pyw --to-windows 1-11    # Gerät zurück nach Windows
 ```
 
-> Beim Doppelklick gibt es keine Konsole – Startfehler (z. B. fehlendes tkinter) sind dann nicht sichtbar. Bei Problemen die GUI einmal mit `python usbipd_switcher.pyw` im Terminal starten, dort erscheinen Fehlermeldungen.
+> Beim Doppelklick gibt es keine Konsole. Startfehler und unbehandelte Fehler werden deshalb in
+> `%LOCALAPPDATA%\USBIPD Switcher\usbipd_switcher.log` protokolliert – erscheint das Fenster nicht,
+> steht der Grund dort. Alternativ die GUI einmal mit `python usbipd_switcher.pyw` im Terminal starten.
+
+`usbipd_switcher.pyw` ist eine einzelne Datei ohne weitere Programmdateien. Sie kann daher auch als
+**Kopie allein auf dem Desktop** liegen und funktioniert dort genauso.
 
 Geräte werden per **BusID** (z. B. `1-11`) oder **VID:PID** (z. B. `2e8a:f00f`) angegeben. Die Optionen `--to-linux` und `--to-windows` können mehrfach verwendet werden. Exit-Code `0` bei Erfolg, `1` bei Fehlern, `2` bei fehlendem usbipd-win bzw. falscher Plattform.
 
@@ -78,7 +83,7 @@ Die Einstellungen (Filter, Auto-Refresh, Keepalive, Favoriten) liegen in `~/.usb
 | `Permission denied` auf `/dev/ttyACM0` | In WSL: `sudo usermod -aG dialout $USER`, danach WSL neu starten (`wsl --shutdown`) |
 | Gerät springt sofort zurück nach Linux | Option „Hängende Auto-Attach-Prozesse beenden“ aktivieren |
 | UAC-Abfrage abgelehnt | Aktion wiederholen und bestätigen, oder App einmalig als Administrator starten |
-| Doppelklick auf `.pyw` tut nichts | Mit `python usbipd_switcher.pyw` im Terminal starten und die Fehlermeldung lesen; prüfen, dass `.pyw` mit dem Windows-Python (`pythonw.exe`) verknüpft ist, nicht mit MSYS2 |
+| Doppelklick auf `.pyw` tut nichts | Logdatei `%LOCALAPPDATA%\USBIPD Switcher\usbipd_switcher.log` lesen oder mit `python usbipd_switcher.pyw` im Terminal starten; prüfen, dass `.pyw` mit dem Windows-Python (`pythonw.exe`) verknüpft ist, nicht mit MSYS2 |
 | `ModuleNotFoundError: tkinter` | Python mit tkinter installieren (bei python.org im Installer enthalten) |
 
 ## Bekannte Grenzen

@@ -26,6 +26,8 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
+import logging
+import os
 import queue
 import re
 import shutil
@@ -34,7 +36,9 @@ import sys
 import threading
 import time
 import tkinter as tk
+import traceback
 from dataclasses import dataclass, replace
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from tkinter import messagebox, ttk
 from typing import Callable, Optional
@@ -638,7 +642,57 @@ def run_cli(args: argparse.Namespace, backend: Usbipd) -> int:
     return rc
 
 
+# --------------------------------------------------------------------------- #
+# Fehlerprotokoll (eine .pyw hat keine Konsole - ohne Log wären Fehler unsichtbar)
+# --------------------------------------------------------------------------- #
+log = logging.getLogger("usbipd_switcher")
+
+
+def setup_logging() -> Path:
+    """Logdatei unter %LOCALAPPDATA%\\USBIPD Switcher\\usbipd_switcher.log einrichten und
+    unbehandelte Fehler (Hauptprogramm, Threads, Tk-Callbacks) dorthin umleiten."""
+    import tempfile
+
+    ordner = Path(tempfile.gettempdir())
+    for basis in (os.environ.get("LOCALAPPDATA"), str(Path.home())):
+        if basis:
+            try:
+                (Path(basis) / APP_NAME).mkdir(parents=True, exist_ok=True)
+                ordner = Path(basis) / APP_NAME
+                break
+            except OSError:
+                continue
+    datei = ordner / "usbipd_switcher.log"
+    try:
+        handler: logging.Handler = RotatingFileHandler(
+            datei, maxBytes=500_000, backupCount=2, encoding="utf-8")
+    except OSError:
+        handler = logging.NullHandler()
+    handler.setFormatter(logging.Formatter("%(asctime)s  %(levelname)-7s  %(message)s"))
+    log.addHandler(handler)
+    log.setLevel(logging.INFO)
+
+    def text(typ, wert, tb) -> str:
+        return "".join(traceback.format_exception(typ, wert, tb))
+
+    alter_hook = sys.excepthook
+
+    def haupt(typ, wert, tb):
+        log.critical("Unbehandelter Fehler:\n%s", text(typ, wert, tb))
+        alter_hook(typ, wert, tb)  # im Terminal weiterhin sichtbar
+
+    sys.excepthook = haupt
+    threading.excepthook = lambda a: log.critical(
+        "Unbehandelter Fehler im Thread:\n%s", text(a.exc_type, a.exc_value, a.exc_traceback))
+    tk.Tk.report_callback_exception = lambda _s, t, v, tb: log.error(
+        "Fehler in der Oberfläche:\n%s", text(t, v, tb))
+    return datei
+
+
 def main(argv: Optional[list[str]] = None) -> int:
+    logdatei = setup_logging()
+    log.info("Start %s %s (Python %s, %s, Datei %s)", APP_NAME, __version__,
+             sys.version.split()[0], sys.executable, Path(__file__).resolve())
     parser = argparse.ArgumentParser(description=f"{APP_NAME} - USB-Geräte zwischen Windows und WSL umschalten")
     parser.add_argument("--list", action="store_true", help="verbundene Geräte auflisten")
     parser.add_argument("--to-linux", action="append", default=[], metavar="BUSID|VID:PID")
@@ -658,12 +712,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     try:
         backend = Usbipd()
     except UsbipdError as exc:
+        log.error("usbipd nicht verfügbar: %s", exc)
         if cli:
             print(exc, file=sys.stderr)
         else:
             root = tk.Tk()
             root.withdraw()
-            messagebox.showerror(APP_NAME, str(exc))
+            messagebox.showerror(APP_NAME, f"{exc}\n\nProtokoll:\n{logdatei}")
         return 2
 
     if cli:
@@ -672,7 +727,17 @@ def main(argv: Optional[list[str]] = None) -> int:
         ctypes.windll.shcore.SetProcessDpiAwareness(1)  # type: ignore[attr-defined]
     except Exception:
         pass
-    App(backend).mainloop()
+    try:
+        App(backend).mainloop()
+    except Exception as exc:  # noqa: BLE001 - letzte Rettung, sonst stirbt die App stumm
+        log.exception("Unerwarteter Fehler")
+        try:
+            root = tk.Tk()
+            root.withdraw()
+            messagebox.showerror(APP_NAME, f"Unerwarteter Fehler:\n{exc}\n\nProtokoll:\n{logdatei}")
+        except Exception:  # noqa: BLE001
+            pass
+        return 1
     return 0
 
 
