@@ -6,7 +6,7 @@ USBIPD Switcher 1.1.1
 Schaltet physisch verbundene USB-/COM-Geräte per Klick zwischen Windows und
 Linux (WSL2) um. Die App ist ein schlanker Wrapper um ``usbipd-win``.
 
-Start (normale Windows-Python, KEINE MSYS2-Python aus Git-Bash!):
+Start:
 
     usbipd_switcher.pyw                           # GUI (auch per Doppelklick, ohne Konsole)
     python usbipd_switcher.pyw --list             # Geräte anzeigen
@@ -17,23 +17,7 @@ Voraussetzungen:
     * Windows 10/11, WSL2, usbipd-win >= 4.0  (winget install usbipd)
     * Python >= 3.9, keine Fremdpakete (nur Standardbibliothek / tkinter)
 
-Neu in 1.1.1 (Fehlerkorrekturen):
-    * FTDI-Ports (InstanceId "VID_xxxx+PID_xxxx") werden jetzt erkannt.
-    * Statt fester 1 s wird auf eine startbereite WSL-Instanz gewartet
-      (Kaltstart schlug sonst bei attach fehl).
-    * Event-Schleife der GUI läuft auch nach einem Fehler weiter.
-    * Liste springt beim Auto-Refresh nicht mehr nach oben (Re-Render nur bei Änderung).
-    * CLI: Fehler (usbipd/WSL/Timeout) werden gemeldet statt Traceback;
-      Sonderzeichen (✔/✖) crashen die Ausgabe nicht mehr (cp1252/Git-Bash).
-
-Neu in 1.1:
-    * Echter Windows-COM-Port direkt von Windows (PnP) statt aus dem
-      usbipd-Text - bleibt korrekt, wenn Windows nach dem Zurückholen eine
-      neue COM-Nummer vergibt.
-    * Nach dem Umschalten wird der neue Port geloggt (COMx bzw. /dev/ttyACMx).
-    * Doppelklick auf eine Zeile kopiert den Port in die Zwischenablage.
-    * Keine überlappenden Aktualisierungen, keine Fehler-Wiederholungen im Log.
-
+    
 Das einmalige "bind" (Freigabe) braucht Administratorrechte. Die App fragt
 dafür gezielt per UAC nach - sie muss NICHT dauerhaft als Admin laufen.
 """
